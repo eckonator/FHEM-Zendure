@@ -618,7 +618,21 @@ sub ZendureAutoCheckLimits {
     # Konfigurationswert ist dann nur die Untergrenze - der wirksame Boden kann
     # im Winter deutlich hoeher liegen und emptyEnter unerreichbar machen.
     my $dyn = ReadingsVal($c->{plenti}, "setting_Battery_DynamicSoc_Enable", undef);
-    if (defined $dyn && $dyn =~ /^(1|true|on)$/i) {
+    if (!defined $dyn) {
+        # Wichtig: fehlendes Reading ist NICHT dasselbe wie "abgeschaltet".
+        $out .= sprintf("\n  UNGEPRUEFT: Ob der Wechselrichter den min. SoC dynamisch anhebt,\n"
+                      . "      ist unbekannt - das Reading setting_Battery_DynamicSoc_Enable\n"
+                      . "      fehlt (liefert diese Firmware die Einstellung nicht?).\n"
+                      . "      Hebt er die Entladegrenze bei geringem Ertrag ueber emptyEnter\n"
+                      . "      (%d %%), entlaedt das SolarFlow im Winter nie mehr. Im Zweifel\n"
+                      . "      Battery_SoC ueber die dunkle Jahreszeit beobachten.\n",
+                        $c->{emptyEnter});
+    }
+    elsif ($dyn !~ /^(1|true|on)$/i) {
+        $out .= sprintf("\n  Dynamische Anhebung des min. SoC: aus - die %g %% gelten dauerhaft.\n",
+                        $min);
+    }
+    else {
         $out .= sprintf("\n  ACHTUNG: 'Dynamischer min. SoC' ist am Wechselrichter aktiv.\n"
                       . "      Der Plenticore hebt die Entladegrenze bei geringem Ertrag\n"
                       . "      selbsttaetig ueber die eingestellten %g %% an. Steigt sie ueber\n"
